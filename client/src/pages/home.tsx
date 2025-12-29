@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/auth-utils";
+import { useAuth } from "@/hooks/use-auth";
 import Header from "@/components/header";
 import BottomNav from "@/components/bottom-nav";
 import { Loader2, Sparkles } from "lucide-react";
@@ -14,6 +15,7 @@ export default function HomePage() {
   const [content, setContent] = useState("");
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const processMutation = useMutation({
     mutationFn: async (transcript: string) => {
@@ -42,6 +44,14 @@ export default function HomePage() {
   });
 
   const handleSubmit = () => {
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to extract tasks",
+      });
+      setTimeout(() => window.location.href = "/api/login", 500);
+      return;
+    }
     if (content.trim().length < 10) {
       toast({
         title: "Too short",
