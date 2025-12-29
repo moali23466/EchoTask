@@ -34,7 +34,7 @@ RULES FOR PARTICIPANT DETECTION:
 6. If multiple clients detected (group call), list all their first names
 
 RULES FOR TASK EXTRACTION:
-1. Aim to extract ALL commitments — typically 3–6 in a coaching call. Do not stop early.
+1. Aim to extract ALL commitments — typically 4–8 in a coaching call. Do not stop early.
 2. Scan the ENTIRE transcript carefully, including the ending and closing remarks, for any final promises or action items.
 3. Focus on follow-up actions, deliverables, and next steps
 4. Each task should be clear and completable
