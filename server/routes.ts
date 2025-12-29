@@ -1,16 +1,398 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import OpenAI from "openai";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { getUncachableStripeClient } from "./stripeClient";
+
+const openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+});
+
+// Extract tasks and generate email from transcript using AI
+async function processTranscriptWithAI(content: string): Promise<{
+  tasks: { title: string; description?: string; dueDate?: string }[];
+  email: { subject: string; body: string; recipientName?: string };
+  title: string;
+}> {
+  const systemPrompt = `You are an expert assistant for coaches, consultants, and agency owners. Your job is to analyze meeting transcripts and extract actionable tasks that the coach/consultant promised to do, and draft a professional follow-up email.
+
+RULES FOR TASK EXTRACTION:
+1. Extract 3-5 specific, actionable tasks the coach/consultant promised or committed to
+2. Focus on follow-up actions, deliverables, and next steps
+3. Each task should be clear and completable
+4. If dates are mentioned, include them
+5. Ignore tasks for the client - only extract what the coach needs to do
+
+RULES FOR EMAIL:
+1. Write a warm, professional follow-up email
+2. Summarize key discussion points
+3. List the action items/next steps
+4. Keep it concise but thorough
+
+Respond in JSON format:
+{
+  "title": "Brief 3-5 word title for this transcript",
+  "tasks": [
+    { "title": "Task title", "description": "Optional details", "dueDate": "Optional date if mentioned" }
+  ],
+  "email": {
+    "subject": "Email subject line",
+    "body": "Full email body text",
+    "recipientName": "Client name if mentioned"
+  }
+}`;
+
+  const response = await openai.chat.completions.create({
+    model: "gpt-4o",
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: `Please analyze this meeting transcript:\n\n${content}` }
+    ],
+    response_format: { type: "json_object" },
+    max_tokens: 2048,
+  });
+
+  const result = JSON.parse(response.choices[0]?.message?.content || "{}");
+  
+  return {
+    title: result.title || "Meeting Notes",
+    tasks: result.tasks || [],
+    email: result.email || { subject: "Follow-up", body: "Thank you for the meeting." },
+  };
+}
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Setup Replit Auth
+  await setupAuth(app);
+  registerAuthRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Process transcript - main feature
+  app.post(api.transcripts.process.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const input = api.transcripts.process.input.parse(req.body);
+      const userId = req.user.claims.sub;
+
+      // Process with AI
+      const aiResult = await processTranscriptWithAI(input.content);
+
+      // Save transcript
+      const transcript = await storage.createTranscript({
+        userId,
+        content: input.content,
+        title: aiResult.title,
+      });
+
+      // Save tasks
+      const savedTasks = [];
+      for (const task of aiResult.tasks) {
+        const savedTask = await storage.createTask({
+          transcriptId: transcript.id,
+          userId,
+          title: task.title,
+          description: task.description || null,
+          dueDate: task.dueDate || null,
+          completed: false,
+          reminderSent: false,
+        });
+        savedTasks.push(savedTask);
+      }
+
+      // Save email
+      const savedEmail = await storage.createEmail({
+        transcriptId: transcript.id,
+        userId,
+        subject: aiResult.email.subject,
+        body: aiResult.email.body,
+        recipientName: aiResult.email.recipientName || null,
+        sent: false,
+      });
+
+      res.status(201).json({
+        transcript,
+        tasks: savedTasks,
+        email: savedEmail,
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      console.error("Error processing transcript:", err);
+      res.status(500).json({ message: "Failed to process transcript" });
+    }
+  });
+
+  // List transcripts
+  app.get(api.transcripts.list.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transcripts = await storage.getTranscriptsByUser(userId);
+      res.json(transcripts);
+    } catch (err) {
+      console.error("Error fetching transcripts:", err);
+      res.status(500).json({ message: "Failed to fetch transcripts" });
+    }
+  });
+
+  // Get single transcript
+  app.get(api.transcripts.get.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const transcript = await storage.getTranscriptWithDetails(id);
+      
+      if (!transcript) {
+        return res.status(404).json({ message: "Transcript not found" });
+      }
+
+      // Check ownership
+      if (transcript.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: "Transcript not found" });
+      }
+
+      res.json(transcript);
+    } catch (err) {
+      console.error("Error fetching transcript:", err);
+      res.status(500).json({ message: "Failed to fetch transcript" });
+    }
+  });
+
+  // Delete transcript
+  app.delete(api.transcripts.delete.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const transcript = await storage.getTranscript(id);
+      
+      if (!transcript) {
+        return res.status(404).json({ message: "Transcript not found" });
+      }
+
+      if (transcript.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: "Transcript not found" });
+      }
+
+      await storage.deleteTranscript(id);
+      res.status(204).send();
+    } catch (err) {
+      console.error("Error deleting transcript:", err);
+      res.status(500).json({ message: "Failed to delete transcript" });
+    }
+  });
+
+  // List tasks
+  app.get(api.tasks.list.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const tasks = await storage.getTasksByUser(userId);
+      res.json(tasks);
+    } catch (err) {
+      console.error("Error fetching tasks:", err);
+      res.status(500).json({ message: "Failed to fetch tasks" });
+    }
+  });
+
+  // Toggle task
+  app.patch(api.tasks.toggle.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const input = api.tasks.toggle.input.parse(req.body);
+      
+      const task = await storage.getTask(id);
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      if (task.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      const updated = await storage.updateTask(id, { completed: input.completed });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      console.error("Error toggling task:", err);
+      res.status(500).json({ message: "Failed to toggle task" });
+    }
+  });
+
+  // Delete task
+  app.delete(api.tasks.delete.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const task = await storage.getTask(id);
+      
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      if (task.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      await storage.deleteTask(id);
+      res.status(204).send();
+    } catch (err) {
+      console.error("Error deleting task:", err);
+      res.status(500).json({ message: "Failed to delete task" });
+    }
+  });
+
+  // Get email
+  app.get(api.emails.get.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const email = await storage.getEmail(id);
+      
+      if (!email) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+
+      if (email.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+
+      res.json(email);
+    } catch (err) {
+      console.error("Error fetching email:", err);
+      res.status(500).json({ message: "Failed to fetch email" });
+    }
+  });
+
+  // Mark email as sent
+  app.patch(api.emails.markSent.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const email = await storage.getEmail(id);
+      
+      if (!email) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+
+      if (email.userId !== req.user.claims.sub) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+
+      const updated = await storage.markEmailSent(id);
+      res.json(updated);
+    } catch (err) {
+      console.error("Error marking email sent:", err);
+      res.status(500).json({ message: "Failed to mark email sent" });
+    }
+  });
+
+  // Subscription status
+  app.get(api.subscription.status.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.stripeSubscriptionId) {
+        return res.json({ isSubscribed: false, subscription: null });
+      }
+
+      const subscription = await storage.getSubscription(user.stripeSubscriptionId);
+      const isSubscribed = subscription?.status === 'active' || subscription?.status === 'trialing';
+      
+      res.json({ isSubscribed, subscription });
+    } catch (err) {
+      console.error("Error fetching subscription:", err);
+      res.json({ isSubscribed: false, subscription: null });
+    }
+  });
+
+  // Create checkout session
+  app.post(api.subscription.checkout.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      const stripe = await getUncachableStripeClient();
+
+      // Create or get customer
+      let customerId = user?.stripeCustomerId;
+      if (!customerId) {
+        const customer = await stripe.customers.create({
+          email: user?.email || undefined,
+          metadata: { userId },
+        });
+        await storage.updateUserStripeInfo(userId, { stripeCustomerId: customer.id });
+        customerId = customer.id;
+      }
+
+      // Get the $39/mo price - we'll create if not exists
+      const prices = await stripe.prices.list({ 
+        active: true, 
+        type: 'recurring',
+        limit: 10,
+      });
+      
+      let priceId = prices.data.find(p => p.unit_amount === 3900 && p.recurring?.interval === 'month')?.id;
+      
+      if (!priceId) {
+        // Create product and price
+        const product = await stripe.products.create({
+          name: 'EchoTask Pro',
+          description: 'Unlimited transcript processing and task extraction',
+        });
+        const price = await stripe.prices.create({
+          product: product.id,
+          unit_amount: 3900,
+          currency: 'usd',
+          recurring: { interval: 'month' },
+        });
+        priceId = price.id;
+      }
+
+      const session = await stripe.checkout.sessions.create({
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [{ price: priceId, quantity: 1 }],
+        mode: 'subscription',
+        success_url: `${req.protocol}://${req.get('host')}/?success=true`,
+        cancel_url: `${req.protocol}://${req.get('host')}/settings`,
+      });
+
+      res.json({ url: session.url });
+    } catch (err) {
+      console.error("Error creating checkout:", err);
+      res.status(500).json({ message: "Failed to create checkout session" });
+    }
+  });
+
+  // Customer portal
+  app.post(api.subscription.portal.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.stripeCustomerId) {
+        return res.status(400).json({ message: "No subscription found" });
+      }
+
+      const stripe = await getUncachableStripeClient();
+      const session = await stripe.billingPortal.sessions.create({
+        customer: user.stripeCustomerId,
+        return_url: `${req.protocol}://${req.get('host')}/settings`,
+      });
+
+      res.json({ url: session.url });
+    } catch (err) {
+      console.error("Error creating portal:", err);
+      res.status(500).json({ message: "Failed to create portal session" });
+    }
+  });
 
   return httpServer;
 }
