@@ -149,19 +149,20 @@ export default function SettingsPage() {
                 </li>
               </ul>
 
-              {/* Subscribe button */}
-              <Button
-                className="w-full py-6 text-base font-medium rounded-xl"
-                size="lg"
-                onClick={() => checkoutMutation.mutate()}
-                disabled={checkoutMutation.isPending}
-                data-testid="button-subscribe"
-              >
-                {checkoutMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : null}
-                Start Pro Subscription
-              </Button>
+              {/* Subscribe button - requires account */}
+              <div className="space-y-3">
+                <p className="text-xs text-center text-muted-foreground">
+                  Subscriptions require an account. Coming soon!
+                </p>
+                <Button
+                  className="w-full py-6 text-base font-medium rounded-xl"
+                  size="lg"
+                  disabled={true}
+                  data-testid="button-subscribe"
+                >
+                  Coming Soon
+                </Button>
+              </div>
             </div>
           )}
         </div>
@@ -205,17 +206,25 @@ export default function SettingsPage() {
         <div className="space-y-3">
           <h2 className="text-sm font-medium text-foreground">Account</h2>
           <div className="p-4 rounded-xl border bg-card space-y-4">
-            <p className="text-sm text-muted-foreground">
-              Signed in as <span className="text-foreground">{user?.email || user?.firstName || "User"}</span>
-            </p>
-            <Button
-              variant="outline"
-              onClick={() => logout()}
-              data-testid="button-logout"
-            >
-              <LogOut className="w-4 h-4 mr-2" />
-              Log out
-            </Button>
+            {user ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Signed in as <span className="text-foreground">{user?.email || user?.firstName || "User"}</span>
+                </p>
+                <Button
+                  variant="outline"
+                  onClick={() => logout()}
+                  data-testid="button-logout"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Log out
+                </Button>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Using EchoTask anonymously. No account required for core features.
+              </p>
+            )}
           </div>
         </div>
       </main>

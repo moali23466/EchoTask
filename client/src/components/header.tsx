@@ -70,11 +70,15 @@ export default function Header() {
               <Settings className="w-4 h-4 mr-2" />
               Settings
             </DropdownMenuItem>
-            <DropdownMenuSeparator className="md:hidden" />
-            <DropdownMenuItem onClick={() => logout()} data-testid="menu-logout">
-              <LogOut className="w-4 h-4 mr-2" />
-              Log out
-            </DropdownMenuItem>
+            {user && (
+              <>
+                <DropdownMenuSeparator className="md:hidden" />
+                <DropdownMenuItem onClick={() => logout()} data-testid="menu-logout">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Log out
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
