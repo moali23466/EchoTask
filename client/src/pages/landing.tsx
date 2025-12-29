@@ -30,7 +30,7 @@ export default function LandingPage() {
 
       <footer className="py-8 text-center">
         <p className="text-sm text-muted-foreground">
-          $39/month after free trial
+          $19/month after free trial
         </p>
       </footer>
     </div>

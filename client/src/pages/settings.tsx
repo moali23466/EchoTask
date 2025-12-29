@@ -94,7 +94,7 @@ export default function SettingsPage() {
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-muted/50">
                   <div className="flex items-baseline gap-2 mb-2">
-                    <span className="text-3xl font-bold">$39</span>
+                    <span className="text-3xl font-bold">$19</span>
                     <span className="text-muted-foreground">/month</span>
                   </div>
                   <ul className="space-y-2 text-sm">

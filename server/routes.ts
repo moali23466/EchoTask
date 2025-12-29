@@ -18,30 +18,48 @@ async function processTranscriptWithAI(content: string): Promise<{
   email: { subject: string; body: string; recipientName?: string };
   title: string;
 }> {
+  const today = new Date();
+  const dateContext = `Today is ${today.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}.`;
+
   const systemPrompt = `You are an expert assistant for coaches, consultants, and agency owners. Your job is to analyze meeting transcripts and extract actionable tasks that the coach/consultant promised to do, and draft a professional follow-up email.
+
+${dateContext}
+
+RULES FOR CLIENT NAME DETECTION:
+1. Look for names that are addressed directly (e.g., "Hi Sarah", "Thanks John")
+2. Look for names mentioned when discussing "the client" or "you"
+3. Prefer first names only
+4. If multiple names mentioned, pick the primary client
 
 RULES FOR TASK EXTRACTION:
 1. Extract 3-5 specific, actionable tasks the coach/consultant promised or committed to
 2. Focus on follow-up actions, deliverables, and next steps
 3. Each task should be clear and completable
-4. If dates are mentioned, include them
+4. ALWAYS resolve relative dates to specific calendar dates:
+   - "tomorrow" → resolve to actual date (e.g., "Tuesday, January 7, 2025")
+   - "next week" → resolve to specific date
+   - "Wednesday morning" → "Wednesday, January 8, 2025"
+   - "end of week" → "Friday, January 10, 2025"
 5. Ignore tasks for the client - only extract what the coach needs to do
 
 RULES FOR EMAIL:
 1. Write a warm, professional follow-up email
-2. Summarize key discussion points
-3. List the action items/next steps
-4. Keep it concise but thorough
+2. Start with personalized greeting using client's first name (e.g., "Hi Sarah,")
+3. Reference today's call/meeting naturally
+4. Include a numbered list of exactly what you promised with specific deadlines
+5. End with a warm, professional closing
+6. Keep it concise but thorough
 
 Respond in JSON format:
 {
   "title": "Brief 3-5 word title for this transcript",
+  "clientName": "Client's first name if detected, or null",
   "tasks": [
-    { "title": "Task title", "description": "Optional details", "dueDate": "Optional date if mentioned" }
+    { "title": "Task title", "description": "Optional details", "dueDate": "Resolved date like 'Wednesday, January 8, 2025'" }
   ],
   "email": {
     "subject": "Email subject line",
-    "body": "Full email body text",
+    "body": "Full email body text with personalized greeting",
     "recipientName": "Client name if mentioned"
   }
 }`;
@@ -331,14 +349,14 @@ export async function registerRoutes(
         customerId = customer.id;
       }
 
-      // Get the $39/mo price - we'll create if not exists
+      // Get the $19/mo price - we'll create if not exists
       const prices = await stripe.prices.list({ 
         active: true, 
         type: 'recurring',
         limit: 10,
       });
       
-      let priceId = prices.data.find(p => p.unit_amount === 3900 && p.recurring?.interval === 'month')?.id;
+      let priceId = prices.data.find(p => p.unit_amount === 1900 && p.recurring?.interval === 'month')?.id;
       
       if (!priceId) {
         // Create product and price
@@ -348,7 +366,7 @@ export async function registerRoutes(
         });
         const price = await stripe.prices.create({
           product: product.id,
-          unit_amount: 3900,
+          unit_amount: 1900,
           currency: 'usd',
           recurring: { interval: 'month' },
         });
