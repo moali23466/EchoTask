@@ -5,15 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { isUnauthorizedError } from "@/lib/auth-utils";
-import { useAuth } from "@/hooks/use-auth";
 import { Loader2, Sparkles, AudioLines, Settings } from "lucide-react";
 
 export default function HomePage() {
   const [content, setContent] = useState("");
   const [, navigate] = useLocation();
   const { toast } = useToast();
-  const { user } = useAuth();
 
   const processMutation = useMutation({
     mutationFn: async (transcript: string) => {
@@ -23,16 +20,7 @@ export default function HomePage() {
     onSuccess: (data) => {
       navigate(`/result/${data.transcript.id}`);
     },
-    onError: (error: Error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Session expired",
-          description: "Please log in again",
-          variant: "destructive",
-        });
-        setTimeout(() => window.location.href = "/api/login", 500);
-        return;
-      }
+    onError: () => {
       toast({
         title: "Error",
         description: "Failed to process transcript. Please try again.",
@@ -42,14 +30,6 @@ export default function HomePage() {
   });
 
   const handleSubmit = () => {
-    if (!user) {
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to extract tasks",
-      });
-      setTimeout(() => window.location.href = "/api/login", 500);
-      return;
-    }
     if (content.trim().length < 10) {
       toast({
         title: "Too short",
@@ -75,16 +55,14 @@ export default function HomePage() {
               <span className="text-xl font-light tracking-tight text-muted-foreground">task</span>
             </div>
           </div>
-          {user && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => navigate("/settings")}
-              data-testid="button-settings"
-            >
-              <Settings className="w-5 h-5 text-muted-foreground" />
-            </Button>
-          )}
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => navigate("/settings")}
+            data-testid="button-settings"
+          >
+            <Settings className="w-5 h-5 text-muted-foreground" />
+          </Button>
         </div>
       </header>
 

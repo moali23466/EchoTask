@@ -27,7 +27,7 @@ EchoTask helps busy coaches extract actionable tasks from meeting transcripts. S
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL (Neon-backed)
 - **AI**: OpenAI via Replit AI Integrations (no API key needed)
-- **Auth**: Replit Auth (Google, GitHub, Apple, email)
+- **Auth**: Anonymous access (no login required for core features)
 - **Payments**: Stripe
 - **PWA**: Works as installable mobile app
 
@@ -78,6 +78,12 @@ shared/
 - PWA-ready for "Add to Home Screen"
 
 ## Recent Changes
+
+- 2024-12-29: Removed authentication - fully anonymous access
+  - Core features work without login (paste transcript, get tasks & email)
+  - Session-based storage for current browser session
+  - Subscriptions temporarily disabled (require account, coming soon)
+  - Settings gear icon visible to all users
 
 - 2024-12-29: Group call support & Settings redesign
   - AI now detects multiple participants in group calls
