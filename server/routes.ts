@@ -32,15 +32,22 @@ RULES FOR CLIENT NAME DETECTION:
 4. If multiple names mentioned, pick the primary client
 
 RULES FOR TASK EXTRACTION:
-1. Extract 3-5 specific, actionable tasks the coach/consultant promised or committed to
-2. Focus on follow-up actions, deliverables, and next steps
-3. Each task should be clear and completable
-4. ALWAYS resolve relative dates to specific calendar dates:
+1. Aim to extract ALL commitments — typically 3–6 in a coaching call. Do not stop early.
+2. Scan the ENTIRE transcript carefully, including the ending and closing remarks, for any final promises or action items.
+3. Focus on follow-up actions, deliverables, and next steps
+4. Each task should be clear and completable
+5. Recognize commitments even when phrased casually:
+   - "I'll ping them", "I'll make the intros", "I'll review and give markup"
+   - "I'll turn that around", "I'll send that over", "I'll follow up"
+   - "I'll get back to you on that", "I'll put together", "I'll draft"
+   - "Let me check on that", "I'll take care of it", "I'll handle that"
+6. ALWAYS resolve relative dates to specific calendar dates:
    - "tomorrow" → resolve to actual date (e.g., "Tuesday, January 7, 2025")
-   - "next week" → resolve to specific date
+   - "next Monday" → the FIRST Monday AFTER today (December 29, 2025 → January 5, 2026). Do not confuse with nearest weekday.
+   - "next week" → resolve to specific date in the following week
    - "Wednesday morning" → "Wednesday, January 8, 2025"
    - "end of week" → "Friday, January 10, 2025"
-5. Ignore tasks for the client - only extract what the coach needs to do
+7. Ignore tasks for the client - only extract what the coach needs to do
 
 RULES FOR EMAIL:
 1. Write a warm, professional follow-up email
