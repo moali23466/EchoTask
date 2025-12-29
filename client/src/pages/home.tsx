@@ -7,8 +7,6 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/auth-utils";
 import { useAuth } from "@/hooks/use-auth";
-import Header from "@/components/header";
-import BottomNav from "@/components/bottom-nav";
 import { Loader2, Sparkles } from "lucide-react";
 
 export default function HomePage() {
@@ -65,51 +63,63 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <Header />
+      {/* Minimal header */}
+      <header className="py-6 px-4 md:py-8">
+        <div className="max-w-3xl mx-auto">
+          <span className="text-lg font-medium tracking-tight text-foreground" data-testid="text-logo">
+            EchoTask
+          </span>
+        </div>
+      </header>
 
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 pb-24 md:pb-8">
-        <div className="w-full max-w-2xl space-y-6">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl font-semibold mb-2" data-testid="text-heading">
-              Paste your transcript
-            </h2>
-            <p className="text-muted-foreground" data-testid="text-subheading">
-              We'll extract tasks and draft your follow-up email
-            </p>
-          </div>
-
+      {/* Main content - huge centered input */}
+      <main className="flex-1 flex flex-col items-center px-4 md:px-8 pb-32 md:pb-16">
+        <div className="w-full max-w-3xl space-y-8">
+          {/* Giant textarea */}
           <Textarea
             placeholder="Paste your meeting transcript here..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="min-h-[300px] md:min-h-[400px] text-base resize-none"
+            className="min-h-[400px] md:min-h-[450px] text-lg leading-relaxed resize-none rounded-xl border shadow-sm focus:shadow-md transition-shadow"
             disabled={processMutation.isPending}
+            autoFocus
             data-testid="input-transcript"
           />
 
+          {/* Subtext */}
+          <p className="text-center text-muted-foreground text-sm" data-testid="text-subheading">
+            Works in seconds · Extracts only your promises · Drafts client email
+          </p>
+
+          {/* Primary action button */}
           <Button
             onClick={handleSubmit}
             disabled={processMutation.isPending || content.trim().length < 10}
-            className="w-full py-6 text-lg font-medium"
+            className="w-full py-7 text-lg font-medium rounded-xl"
             size="lg"
             data-testid="button-extract"
           >
             {processMutation.isPending ? (
               <>
                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Processing...
+                Extracting...
               </>
             ) : (
               <>
                 <Sparkles className="w-5 h-5 mr-2" />
-                Extract Tasks
+                Generate Tasks & Email
               </>
             )}
           </Button>
         </div>
       </main>
 
-      <BottomNav />
+      {/* Footer */}
+      <footer className="fixed bottom-0 left-0 right-0 py-4 bg-background/80 backdrop-blur-sm border-t md:relative md:border-0 md:bg-transparent">
+        <p className="text-center text-xs text-muted-foreground">
+          Built for coaches & consultants · <span className="font-medium">$19/mo</span>
+        </p>
+      </footer>
     </div>
   );
 }

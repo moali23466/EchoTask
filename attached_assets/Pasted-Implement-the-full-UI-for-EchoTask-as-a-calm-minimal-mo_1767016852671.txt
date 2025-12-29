@@ -1,0 +1,45 @@
+Implement the full UI for EchoTask as a calm, minimal, mobile-perfect PWA. Direct-to-tool: When users visit the site or open the installed app, go straight to the main input screen — no separate landing page or "Get Started" button.
+
+Overall style:
+- Calm color palette: Soft off-white background (#f8f9fc or #fdfdfd), subtle light gray accents (#e0e0e0), dark text (#111111), primary accent in muted blue (#4a6fa5) or sage green (#8aa89a) for buttons.
+- Font: System sans-serif (like Inter or San Francisco) for clean readability — large body text (18–20px).
+- Lots of whitespace — feels airy and premium, like Height.app or Claude.ai.
+- Subtle fade-in animations on load/output (no heavy effects).
+- Fully responsive, mobile-first: Giant elements on phone, perfect touch targets.
+
+Main screen (only screen for MVP):
+- Top: Tiny "EchoTask" logo/text centered or left-aligned (simple wordmark, no icon yet).
+- Center: One huge centered textarea/input box (70–90% width on mobile, 60% on desktop, min-height 400px).
+  - Rounded corners (12px), soft shadow, light border.
+  - Placeholder text: "Paste your meeting transcript here..."
+  - Auto-focus on load, auto-grow as user pastes.
+- Below box: Small subtext (light gray): "Works in seconds • Extracts only your promises • Drafts client email"
+- Big primary button below: "Generate Tasks & Email" (or auto-trigger on paste + blur for magic feel).
+- Footer: Tiny "Made with ♥ for coaches & consultants" + pricing link ($39/mo).
+
+Output screen (replace input after generation, ~5 seconds):
+- Smooth fade transition.
+- Header: "Follow-up from your call with [Client Name] - [Date]"
+- Subheader: "Your Promises" + count (e.g., "5 commitments you made")
+- Tasks: Clean vertical cards/list (white background, soft shadow, rounded).
+  - Each: Bold task title + description + "Due: [Full Date]"
+  - One-tap "Copy" icon per task + "Copy All" button.
+- Toggle: "Set reminders for these tasks?" (with subtle explanation).
+- Section: "Draft Follow-Up Email" in framed box.
+  - Subject + full message (warm, personalized).
+  - Buttons below: "Copy Email" • "Open in Gmail" (mailto:) • "Open in Outlook".
+- Back button top-left to new transcript.
+
+PWA must-haves:
+- Proper manifest.json + service worker for installability.
+- Meta tags for full-screen on iOS/Android ("Add to Home Screen" prompt after first use).
+- Opens without browser chrome when installed.
+- Offline fallback: "No internet — try again" graceful message.
+
+Reference inspirations:
+- Claude.ai: Giant centered input, minimal text.
+- Height.app / Frill.co: Calm spacing, soft colors.
+- tl;dv.io: Clean output with tasks + email draft feel.
+- Superhuman: Premium polish, button styles.
+
+Make it feel magical and trustworthy — coaches should think "This is built just for me."
