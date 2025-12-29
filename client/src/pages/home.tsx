@@ -63,15 +63,18 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Minimal header with logo */}
+      {/* Header with designed logo */}
       <header className="py-6 px-4 md:py-8">
-        <div className="max-w-3xl mx-auto flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-            <AudioLines className="w-4 h-4 text-primary" />
+        <div className="max-w-3xl mx-auto">
+          <div className="flex items-center gap-2.5" data-testid="text-logo">
+            <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
+              <AudioLines className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <div className="flex items-baseline">
+              <span className="text-xl font-semibold tracking-tight text-foreground">echo</span>
+              <span className="text-xl font-light tracking-tight text-muted-foreground">task</span>
+            </div>
           </div>
-          <span className="text-lg font-medium tracking-tight text-foreground" data-testid="text-logo">
-            EchoTask
-          </span>
         </div>
       </header>
 
