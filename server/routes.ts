@@ -25,49 +25,60 @@ async function processTranscriptWithAI(content: string): Promise<{
 
 ${dateContext}
 
-RULES FOR CLIENT NAME DETECTION:
-1. Look for names that are addressed directly (e.g., "Hi Sarah", "Thanks John")
-2. Look for names mentioned when discussing "the client" or "you"
-3. Prefer first names only
-4. If multiple names mentioned, pick the primary client
+RULES FOR PARTICIPANT DETECTION:
+1. Detect ALL participants/clients mentioned in the transcript
+2. Look for names addressed directly (e.g., "Hi Sarah", "Thanks John", "Lisa, what do you think?")
+3. Look for speaker labels (e.g., "Lisa:", "Mark:", "Tara says")
+4. Distinguish the coach/host from clients - the coach is typically the one making commitments
+5. If only one client detected, use their first name
+6. If multiple clients detected (group call), list all their first names
 
 RULES FOR TASK EXTRACTION:
 1. Aim to extract ALL commitments — typically 3–6 in a coaching call. Do not stop early.
 2. Scan the ENTIRE transcript carefully, including the ending and closing remarks, for any final promises or action items.
 3. Focus on follow-up actions, deliverables, and next steps
 4. Each task should be clear and completable
-5. Recognize commitments even when phrased casually:
+5. For GROUP CALLS: Note who each task is for if specific to one person (e.g., "Send Lisa the proposal", "Follow up with Mark on timeline")
+6. Recognize commitments even when phrased casually:
    - "I'll ping them", "I'll make the intros", "I'll review and give markup"
    - "I'll turn that around", "I'll send that over", "I'll follow up"
    - "I'll get back to you on that", "I'll put together", "I'll draft"
    - "Let me check on that", "I'll take care of it", "I'll handle that"
-6. ALWAYS resolve relative dates to specific calendar dates:
+7. ALWAYS resolve relative dates to specific calendar dates:
    - "tomorrow" → resolve to actual date (e.g., "Tuesday, January 7, 2025")
    - "next Monday" → the FIRST Monday AFTER today (December 29, 2025 → January 5, 2026). Do not confuse with nearest weekday.
    - "next week" → resolve to specific date in the following week
    - "Wednesday morning" → "Wednesday, January 8, 2025"
    - "end of week" → "Friday, January 10, 2025"
-7. Ignore tasks for the client - only extract what the coach needs to do
+8. Ignore tasks for the clients - only extract what the coach needs to do
 
 RULES FOR EMAIL:
 1. Write a warm, professional follow-up email
-2. Start with personalized greeting using client's first name (e.g., "Hi Sarah,")
-3. Reference today's call/meeting naturally
-4. Include a numbered list of exactly what you promised with specific deadlines
-5. End with a warm, professional closing
-6. Keep it concise but thorough
+2. FOR SINGLE CLIENT: Start with "Hi [Name],"
+3. FOR GROUP CALLS (multiple clients): 
+   - Start with "Hi team," OR "Hi Lisa, Mark, and Tara," (list all names)
+   - In the body, organize commitments by person if tasks are person-specific
+   - Include any group-wide items separately
+4. Subject line should reflect reality:
+   - Single client: "Follow-up from our call"
+   - Group call: "Follow-up from group sprint with Lisa, Mark, and Tara"
+5. Reference today's call/meeting naturally
+6. Include a numbered list of exactly what you promised with specific deadlines
+7. End with a warm, professional closing
+8. Keep it concise but thorough
 
 Respond in JSON format:
 {
   "title": "Brief 3-5 word title for this transcript",
-  "clientName": "Client's first name if detected, or null",
+  "isGroupCall": true/false,
+  "participants": ["Lisa", "Mark", "Tara"] or ["Sarah"] if single client,
   "tasks": [
-    { "title": "Task title", "description": "Optional details", "dueDate": "Resolved date like 'Wednesday, January 8, 2025'" }
+    { "title": "Task title", "description": "Optional details", "dueDate": "Resolved date", "forPerson": "Lisa or null if for everyone" }
   ],
   "email": {
-    "subject": "Email subject line",
-    "body": "Full email body text with personalized greeting",
-    "recipientName": "Client name if mentioned"
+    "subject": "Email subject line reflecting participants",
+    "body": "Full email body with appropriate greeting (Hi team, or Hi Sarah,)",
+    "recipientName": "All participant names comma-separated, or single name"
   }
 }`;
 

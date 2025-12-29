@@ -11,6 +11,7 @@ EchoTask helps busy coaches extract actionable tasks from meeting transcripts. S
 - **One-click transcript processing**: Paste transcript, get tasks in seconds
 - **AI-powered task extraction**: Uses GPT-4o to identify commitments and action items
 - **Client name detection**: Auto-detects client names from transcript
+- **Group call support**: Detects multiple participants, addresses emails to team/group
 - **Resolved deadlines**: Relative dates like "tomorrow" become specific dates
 - **Personalized follow-up emails**: Auto-generated with client greeting
 - **Task management**: Check off completed tasks with satisfying animations
@@ -77,6 +78,16 @@ shared/
 - PWA-ready for "Add to Home Screen"
 
 ## Recent Changes
+
+- 2024-12-29: Group call support & Settings redesign
+  - AI now detects multiple participants in group calls
+  - Email greeting adapts: "Hi team," or "Hi Lisa, Mark, and Tara,"
+  - Subject line reflects group: "Follow-up from group sprint with Lisa, Mark, and Tara"
+  - Tasks note which person they're for when person-specific
+  - Redesigned Settings page with EchoTask Pro pricing layout
+  - Added pricing links in footer ($19/mo and Pricing)
+  - Added gear icon for logged-in users to access Settings
+  - Designed distinctive logo with audio icon and styled wordmark
 
 - 2024-12-29: Result page UX improvements
   - Added "Your Promises" section with task cards
