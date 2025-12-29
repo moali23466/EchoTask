@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/auth-utils";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, AudioLines } from "lucide-react";
 
 export default function HomePage() {
   const [content, setContent] = useState("");
@@ -63,9 +63,12 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Minimal header */}
+      {/* Minimal header with logo */}
       <header className="py-6 px-4 md:py-8">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-3xl mx-auto flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+            <AudioLines className="w-4 h-4 text-primary" />
+          </div>
           <span className="text-lg font-medium tracking-tight text-foreground" data-testid="text-logo">
             EchoTask
           </span>
