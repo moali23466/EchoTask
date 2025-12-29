@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/auth-utils";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, Sparkles, AudioLines } from "lucide-react";
+import { Loader2, Sparkles, AudioLines, Settings } from "lucide-react";
 
 export default function HomePage() {
   const [content, setContent] = useState("");
@@ -63,9 +63,9 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Header with designed logo */}
+      {/* Header with designed logo and user menu */}
       <header className="py-6 px-4 md:py-8">
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5" data-testid="text-logo">
             <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shadow-sm">
               <AudioLines className="w-5 h-5 text-primary-foreground" />
@@ -75,6 +75,16 @@ export default function HomePage() {
               <span className="text-xl font-light tracking-tight text-muted-foreground">task</span>
             </div>
           </div>
+          {user && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate("/settings")}
+              data-testid="button-settings"
+            >
+              <Settings className="w-5 h-5 text-muted-foreground" />
+            </Button>
+          )}
         </div>
       </header>
 
@@ -120,10 +130,10 @@ export default function HomePage() {
         </div>
       </main>
 
-      {/* Footer */}
+      {/* Footer with pricing links */}
       <footer className="fixed bottom-0 left-0 right-0 py-4 bg-background/80 backdrop-blur-sm border-t md:relative md:border-0 md:bg-transparent">
         <p className="text-center text-xs text-muted-foreground">
-          Built for coaches & consultants · <span className="font-medium">$19/mo</span>
+          Built for coaches & consultants · <a href="/settings" className="font-medium hover:underline" data-testid="link-pricing">$19/mo</a> · <a href="/settings" className="hover:underline" data-testid="link-pricing-text">Pricing</a>
         </p>
       </footer>
     </div>
