@@ -10,14 +10,19 @@ EchoTask helps busy coaches extract actionable tasks from meeting transcripts. S
 
 - **One-click transcript processing**: Paste transcript, get tasks in seconds
 - **AI-powered task extraction**: Uses GPT-4o to identify commitments and action items
-- **Draft follow-up emails**: Auto-generated professional emails ready to send
-- **Task management**: Check off completed tasks
+- **Client name detection**: Auto-detects client names from transcript
+- **Resolved deadlines**: Relative dates like "tomorrow" become specific dates
+- **Personalized follow-up emails**: Auto-generated with client greeting
+- **Task management**: Check off completed tasks with satisfying animations
+- **Calendar export**: Download .ics files for Google Calendar
+- **Email actions**: Copy, Open in Gmail, Open in Outlook buttons
+- **Reminders**: Email reminders and daily digest toggles
 - **History**: View and manage past transcripts
-- **Subscription**: $39/month via Stripe
+- **Subscription**: $19/month via Stripe
 
 ## Tech Stack
 
-- **Frontend**: React, Tailwind CSS, shadcn/ui components
+- **Frontend**: React, Tailwind CSS, shadcn/ui components, Framer Motion
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL (Neon-backed)
 - **AI**: OpenAI via Replit AI Integrations (no API key needed)
@@ -33,7 +38,7 @@ client/
 │   ├── pages/
 │   │   ├── landing.tsx      # Landing page for logged-out users
 │   │   ├── home.tsx         # Main transcript input page
-│   │   ├── result.tsx       # View tasks and email
+│   │   ├── result.tsx       # View tasks and email (redesigned)
 │   │   ├── history.tsx      # Past transcripts
 │   │   └── settings.tsx     # Subscription and preferences
 │   ├── components/
@@ -73,9 +78,18 @@ shared/
 
 ## Recent Changes
 
+- 2024-12-29: Result page UX improvements
+  - Added "Your Promises" section with task cards
+  - Added "Draft Follow-Up Email" section with Copy/Gmail/Outlook buttons
+  - Added "Set reminders" section with email reminder, calendar export, daily digest toggles
+  - Added Framer Motion animations for smooth fade-in effects
+  - Changed pricing from $39/mo to $19/mo
+  - Enhanced AI to detect client names and resolve relative dates
+  - Added personalized email greetings with client names
+
 - 2024-12-29: Initial EchoTask implementation
   - Set up Replit Auth for user login
   - Integrated OpenAI for transcript processing
-  - Added Stripe subscription ($39/mo)
+  - Added Stripe subscription
   - Created calm, minimal UI inspired by Frill.co
   - Built PWA manifest for mobile app experience
