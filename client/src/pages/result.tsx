@@ -199,7 +199,7 @@ export default function ResultPage() {
         <Header />
         <main className="flex-1 flex flex-col items-center justify-center gap-4 px-4">
           <p className="text-muted-foreground">Transcript not found</p>
-          <Button variant="outline" onClick={() => navigate("/")}>
+          <Button variant="outline" onClick={() => navigate("/app")}>
             <ArrowLeft className="w-4 h-4 mr-2" />
             Go back
           </Button>
@@ -228,7 +228,7 @@ export default function ResultPage() {
         className="flex-1 px-4 py-6 pb-24 md:pb-8 max-w-2xl mx-auto w-full space-y-6"
       >
         <motion.div variants={fadeInUp} className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/")} data-testid="button-back">
+          <Button variant="ghost" size="sm" onClick={() => navigate("/app")} data-testid="button-back">
             <ArrowLeft className="w-4 h-4 mr-2" />
             New transcript
           </Button>

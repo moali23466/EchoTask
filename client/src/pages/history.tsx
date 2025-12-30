@@ -55,7 +55,7 @@ export default function HistoryPage() {
           <div className="text-center py-12">
             <FileText className="w-12 h-12 mx-auto text-muted-foreground/50 mb-4" />
             <p className="text-muted-foreground mb-4">No transcripts yet</p>
-            <Button onClick={() => navigate("/")} data-testid="button-first-transcript">
+            <Button onClick={() => navigate("/app")} data-testid="button-first-transcript">
               Process your first transcript
             </Button>
           </div>

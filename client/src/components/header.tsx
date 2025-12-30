@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { FileText, Settings, LogOut, History } from "lucide-react";
+import { AudioLines, Settings, LogOut, History } from "lucide-react";
 import { useLocation } from "wouter";
 
 export default function Header() {
@@ -21,14 +21,17 @@ export default function Header() {
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b">
       <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
         <button
-          onClick={() => navigate("/")}
+          onClick={() => navigate("/app")}
           className="flex items-center gap-2"
           data-testid="button-logo"
         >
           <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-            <FileText className="w-4 h-4 text-primary-foreground" />
+            <AudioLines className="w-4 h-4 text-primary-foreground" />
           </div>
-          <span className="font-semibold hidden sm:inline">EchoTask</span>
+          <span className="hidden sm:inline tracking-tight">
+            <span className="font-semibold">echo</span>
+            <span className="font-light">task</span>
+          </span>
         </button>
 
         <div className="hidden md:flex items-center gap-1">

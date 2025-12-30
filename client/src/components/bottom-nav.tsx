@@ -5,7 +5,7 @@ export default function BottomNav() {
   const [location, navigate] = useLocation();
 
   const items = [
-    { path: "/", icon: Home, label: "Home" },
+    { path: "/app", icon: Home, label: "Home" },
     { path: "/history", icon: History, label: "History" },
     { path: "/settings", icon: Settings, label: "Settings" },
   ];
@@ -15,7 +15,7 @@ export default function BottomNav() {
       <div className="flex justify-around items-center h-16">
         {items.map((item) => {
           const isActive = location === item.path || 
-            (item.path !== "/" && location.startsWith(item.path));
+            (item.path !== "/app" && location.startsWith(item.path));
           
           return (
             <button
