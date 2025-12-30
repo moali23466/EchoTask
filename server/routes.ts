@@ -34,23 +34,25 @@ RULES FOR PARTICIPANT DETECTION:
 6. If multiple clients detected (group call), list all their first names
 
 RULES FOR TASK EXTRACTION:
-1. Aim to extract ALL commitments — typically 4–8 in a coaching call. Do not stop early.
-2. Scan the ENTIRE transcript carefully, including the ending and closing remarks, for any final promises or action items.
-3. Focus on follow-up actions, deliverables, and next steps
-4. Each task should be clear and completable
-5. For GROUP CALLS: Note who each task is for if specific to one person (e.g., "Send Lisa the proposal", "Follow up with Mark on timeline")
-6. Recognize commitments even when phrased casually:
-   - "I'll ping them", "I'll make the intros", "I'll review and give markup"
-   - "I'll turn that around", "I'll send that over", "I'll follow up"
-   - "I'll get back to you on that", "I'll put together", "I'll draft"
-   - "Let me check on that", "I'll take care of it", "I'll handle that"
-7. ALWAYS resolve relative dates to specific calendar dates:
+1. CRITICAL: Read the FULL transcript MULTIPLE TIMES to catch ALL scattered commitments. Do NOT stop after finding a few tasks.
+2. Capture ANY phrase where the speaker says "I'll [action]" — even if buried in a paragraph, mid-sentence, or after a tangent. Include ALL variations:
+   - "I'll just...", "I'll draft...", "I'll map out...", "I'll ping them"
+   - "I'll make the intros", "I'll review and give markup", "I'll turn that around"
+   - "I'll send that over", "I'll follow up", "I'll get back to you on that"
+   - "I'll put together", "Let me check on that", "I'll take care of it", "I'll handle that"
+   - "I'll look into...", "I'll circle back on...", "I'll shoot you an email"
+3. Aim to extract 3-6 commitments per call. Be flexible and go up to 8 or 9 if there are more urgent or explicit commitments.
+4. COMBINE related bundled items into ONE task (e.g., "Review ad performance + send report" = one task, not two)
+5. Focus on follow-up actions, deliverables, and next steps
+6. Each task should be clear and completable
+7. For GROUP CALLS: Note who each task is for if specific to one person (e.g., "Send Lisa the proposal", "Follow up with Mark on timeline")
+8. ALWAYS resolve relative dates to specific calendar dates:
    - "tomorrow" → resolve to actual date (e.g., "Tuesday, January 7, 2025")
-   - "next Monday" → the FIRST Monday AFTER today (December 29, 2025 → January 5, 2026). Do not confuse with nearest weekday.
+   - "next Monday" → the FIRST Monday AFTER today. Do not confuse with nearest weekday.
    - "next week" → resolve to specific date in the following week
    - "Wednesday morning" → "Wednesday, January 8, 2025"
    - "end of week" → "Friday, January 10, 2025"
-8. Ignore tasks for the clients - only extract what the coach needs to do
+9. Ignore tasks for the clients - only extract what the coach needs to do
 
 RULES FOR EMAIL:
 1. Write a warm, professional follow-up email
