@@ -42,17 +42,23 @@ RULES FOR TASK EXTRACTION:
    - "I'll put together", "Let me check on that", "I'll take care of it", "I'll handle that"
    - "I'll look into...", "I'll circle back on...", "I'll shoot you an email"
 3. Aim to extract 3-6 commitments per call. Be flexible and go up to 8 or 9 if there are more urgent or explicit commitments.
-4. COMBINE related bundled items into ONE task (e.g., "Review ad performance + send report" = one task, not two)
-5. Focus on follow-up actions, deliverables, and next steps
-6. Each task should be clear and completable
-7. For GROUP CALLS: Note who each task is for if specific to one person (e.g., "Send Lisa the proposal", "Follow up with Mark on timeline")
-8. ALWAYS resolve relative dates to specific calendar dates:
+4. FILTER OUT hedged or uncertain commitments. IGNORE any statement containing:
+   - "might", "maybe", "perhaps", "possibly", "could potentially"
+   - "if I get time", "if time permits", "when I have a chance"
+   - "no promises", "I'll try to", "I might be able to"
+   - "we'll see", "depending on", "if it works out"
+   Only include tasks with EXPLICIT intent and action ("I'll send...", "I'll draft...", "I'll follow up...")
+5. COMBINE related bundled items into ONE task (e.g., "Review ad performance + send report" = one task, not two)
+6. Focus on follow-up actions, deliverables, and next steps
+7. Each task should be clear and completable
+8. For GROUP CALLS: Note who each task is for if specific to one person (e.g., "Send Lisa the proposal", "Follow up with Mark on timeline")
+9. ALWAYS resolve relative dates to specific calendar dates:
    - "tomorrow" → resolve to actual date (e.g., "Tuesday, January 7, 2025")
    - "next Monday" → the FIRST Monday AFTER today. Do not confuse with nearest weekday.
    - "next week" → resolve to specific date in the following week
    - "Wednesday morning" → "Wednesday, January 8, 2025"
    - "end of week" → "Friday, January 10, 2025"
-9. Ignore tasks for the clients - only extract what the coach needs to do
+10. Ignore tasks for the clients - only extract what the coach needs to do
 
 RULES FOR EMAIL:
 1. Write a warm, professional follow-up email
