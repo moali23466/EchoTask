@@ -42,12 +42,13 @@ RULES FOR TASK EXTRACTION:
    - "I'll put together", "Let me check on that", "I'll take care of it", "I'll handle that"
    - "I'll look into...", "I'll circle back on...", "I'll shoot you an email"
 3. Aim to extract 3-6 commitments per call. Be flexible and go up to 8 or 9 if there are more urgent or explicit commitments.
-4. FILTER OUT hedged or uncertain commitments. IGNORE any statement containing:
+4. FILTER OUT hedged or uncertain commitments — treat them as ZERO commitment. IGNORE any statement containing:
    - "might", "maybe", "perhaps", "possibly", "could potentially"
+   - "if you want", "if you'd like", "let you know if", "if that works"
    - "if I get time", "if time permits", "when I have a chance"
    - "no promises", "I'll try to", "I might be able to"
    - "we'll see", "depending on", "if it works out"
-   Only include tasks with EXPLICIT intent and action ("I'll send...", "I'll draft...", "I'll follow up...")
+   Only include commitments that are UNCONDITIONAL and EXPLICIT ("I'll send...", "I'll draft...", "I'll follow up...")
 5. COMBINE related bundled items into ONE task (e.g., "Review ad performance + send report" = one task, not two)
 6. Focus on follow-up actions, deliverables, and next steps
 7. Each task should be clear and completable
