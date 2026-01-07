@@ -4,16 +4,15 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import OpenAI from "openai";
-import { getUncachableStripeClient, getStripePublishableKey } from "./stripeClient";
-import { isAuthenticated } from "./replit_integrations/auth";
+import { getUncachableStripeClient } from "./stripeClient";
+import crypto from "crypto";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-const FREE_TRANSCRIPT_LIMIT = 10;
-
+// Extract tasks and generate email from transcript using AI
 async function processTranscriptWithAI(content: string): Promise<{
   tasks: { title: string; description?: string; dueDate?: string }[];
   email: { subject: string; body: string; recipientName?: string };
@@ -111,74 +110,30 @@ Respond in JSON format:
   };
 }
 
-function getUserId(req: any): string | null {
-  return req.user?.claims?.sub || null;
-}
-
-async function checkSubscription(userId: string): Promise<boolean> {
-  const user = await storage.getUser(userId);
-  if (!user?.stripeSubscriptionId) return false;
-  
-  const subscription = await storage.getSubscription(user.stripeSubscriptionId);
-  return subscription?.status === 'active' || subscription?.status === 'trialing';
+// Helper to get or create anonymous session ID
+function getSessionId(req: any): string {
+  if (!req.session.anonId) {
+    req.session.anonId = crypto.randomUUID();
+  }
+  return req.session.anonId;
 }
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  
-  // Get usage status (for showing upgrade prompts)
-  app.get("/api/usage", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
-      const usageCount = await storage.getUserUsageCount(userId);
-      const isSubscribed = await checkSubscription(userId);
-      
-      res.json({
-        usageCount,
-        limit: FREE_TRANSCRIPT_LIMIT,
-        remaining: Math.max(0, FREE_TRANSCRIPT_LIMIT - usageCount),
-        isSubscribed,
-        canProcess: isSubscribed || usageCount < FREE_TRANSCRIPT_LIMIT,
-      });
-    } catch (err) {
-      console.error("Error fetching usage:", err);
-      res.status(500).json({ message: "Failed to fetch usage" });
-    }
-  });
-
-  // Process transcript - requires auth and respects usage limits
-  app.post(api.transcripts.process.path, isAuthenticated, async (req: any, res) => {
+  // Process transcript - main feature (no auth required)
+  app.post(api.transcripts.process.path, async (req: any, res) => {
     try {
       const input = api.transcripts.process.input.parse(req.body);
-      const userId = getUserId(req);
-      
-      if (!userId) {
-        return res.status(401).json({ message: "Please sign in to continue" });
-      }
-
-      // Check usage limits
-      const usageCount = await storage.getUserUsageCount(userId);
-      const isSubscribed = await checkSubscription(userId);
-      
-      if (!isSubscribed && usageCount >= FREE_TRANSCRIPT_LIMIT) {
-        return res.status(403).json({ 
-          message: "Free limit reached",
-          code: "LIMIT_REACHED",
-          usageCount,
-          limit: FREE_TRANSCRIPT_LIMIT,
-        });
-      }
+      const sessionId = getSessionId(req);
 
       // Process with AI
       const aiResult = await processTranscriptWithAI(input.content);
 
       // Save transcript
       const transcript = await storage.createTranscript({
-        userId,
+        userId: sessionId,
         content: input.content,
         title: aiResult.title,
       });
@@ -188,7 +143,7 @@ export async function registerRoutes(
       for (const task of aiResult.tasks) {
         const savedTask = await storage.createTask({
           transcriptId: transcript.id,
-          userId,
+          userId: sessionId,
           title: task.title,
           description: task.description || null,
           dueDate: task.dueDate || null,
@@ -201,17 +156,12 @@ export async function registerRoutes(
       // Save email
       const savedEmail = await storage.createEmail({
         transcriptId: transcript.id,
-        userId,
+        userId: sessionId,
         subject: aiResult.email.subject,
         body: aiResult.email.body,
         recipientName: aiResult.email.recipientName || null,
         sent: false,
       });
-
-      // Increment usage count for non-subscribed users
-      if (!isSubscribed) {
-        await storage.incrementUsageCount(userId);
-      }
 
       res.status(201).json({
         transcript,
@@ -230,13 +180,11 @@ export async function registerRoutes(
     }
   });
 
-  // List transcripts (auth required)
-  app.get(api.transcripts.list.path, isAuthenticated, async (req: any, res) => {
+  // List transcripts (session-based)
+  app.get(api.transcripts.list.path, async (req: any, res) => {
     try {
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
-      const transcripts = await storage.getTranscriptsByUser(userId);
+      const sessionId = getSessionId(req);
+      const transcripts = await storage.getTranscriptsByUser(sessionId);
       res.json(transcripts);
     } catch (err) {
       console.error("Error fetching transcripts:", err);
@@ -244,16 +192,19 @@ export async function registerRoutes(
     }
   });
 
-  // Get single transcript (auth required)
-  app.get(api.transcripts.get.path, isAuthenticated, async (req: any, res) => {
+  // Get single transcript (session-based)
+  app.get(api.transcripts.get.path, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
+      const sessionId = getSessionId(req);
       const transcript = await storage.getTranscriptWithDetails(id);
       
-      if (!transcript || transcript.userId !== userId) {
+      if (!transcript) {
+        return res.status(404).json({ message: "Transcript not found" });
+      }
+
+      // Check ownership via session
+      if (transcript.userId !== sessionId) {
         return res.status(404).json({ message: "Transcript not found" });
       }
 
@@ -264,16 +215,18 @@ export async function registerRoutes(
     }
   });
 
-  // Delete transcript (auth required)
-  app.delete(api.transcripts.delete.path, isAuthenticated, async (req: any, res) => {
+  // Delete transcript (session-based)
+  app.delete(api.transcripts.delete.path, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
+      const sessionId = getSessionId(req);
       const transcript = await storage.getTranscript(id);
       
-      if (!transcript || transcript.userId !== userId) {
+      if (!transcript) {
+        return res.status(404).json({ message: "Transcript not found" });
+      }
+
+      if (transcript.userId !== sessionId) {
         return res.status(404).json({ message: "Transcript not found" });
       }
 
@@ -285,13 +238,11 @@ export async function registerRoutes(
     }
   });
 
-  // List tasks (auth required)
-  app.get(api.tasks.list.path, isAuthenticated, async (req: any, res) => {
+  // List tasks (session-based)
+  app.get(api.tasks.list.path, async (req: any, res) => {
     try {
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
-      const tasks = await storage.getTasksByUser(userId);
+      const sessionId = getSessionId(req);
+      const tasks = await storage.getTasksByUser(sessionId);
       res.json(tasks);
     } catch (err) {
       console.error("Error fetching tasks:", err);
@@ -299,17 +250,19 @@ export async function registerRoutes(
     }
   });
 
-  // Toggle task (auth required)
-  app.patch(api.tasks.toggle.path, isAuthenticated, async (req: any, res) => {
+  // Toggle task (session-based)
+  app.patch(api.tasks.toggle.path, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
+      const sessionId = getSessionId(req);
       const input = api.tasks.toggle.input.parse(req.body);
       
       const task = await storage.getTask(id);
-      if (!task || task.userId !== userId) {
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      if (task.userId !== sessionId) {
         return res.status(404).json({ message: "Task not found" });
       }
 
@@ -327,16 +280,18 @@ export async function registerRoutes(
     }
   });
 
-  // Delete task (auth required)
-  app.delete(api.tasks.delete.path, isAuthenticated, async (req: any, res) => {
+  // Delete task (session-based)
+  app.delete(api.tasks.delete.path, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
+      const sessionId = getSessionId(req);
       const task = await storage.getTask(id);
       
-      if (!task || task.userId !== userId) {
+      if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+      }
+
+      if (task.userId !== sessionId) {
         return res.status(404).json({ message: "Task not found" });
       }
 
@@ -348,16 +303,18 @@ export async function registerRoutes(
     }
   });
 
-  // Get email (auth required)
-  app.get(api.emails.get.path, isAuthenticated, async (req: any, res) => {
+  // Get email (session-based)
+  app.get(api.emails.get.path, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
+      const sessionId = getSessionId(req);
       const email = await storage.getEmail(id);
       
-      if (!email || email.userId !== userId) {
+      if (!email) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+
+      if (email.userId !== sessionId) {
         return res.status(404).json({ message: "Email not found" });
       }
 
@@ -368,16 +325,18 @@ export async function registerRoutes(
     }
   });
 
-  // Mark email as sent (auth required)
-  app.patch(api.emails.markSent.path, isAuthenticated, async (req: any, res) => {
+  // Mark email as sent (session-based)
+  app.patch(api.emails.markSent.path, async (req: any, res) => {
     try {
       const id = parseInt(req.params.id);
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
+      const sessionId = getSessionId(req);
       const email = await storage.getEmail(id);
       
-      if (!email || email.userId !== userId) {
+      if (!email) {
+        return res.status(404).json({ message: "Email not found" });
+      }
+
+      if (email.userId !== sessionId) {
         return res.status(404).json({ message: "Email not found" });
       }
 
@@ -389,119 +348,21 @@ export async function registerRoutes(
     }
   });
 
-  // Subscription status
-  app.get(api.subscription.status.path, isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
-      const isSubscribed = await checkSubscription(userId);
-      const user = await storage.getUser(userId);
-      
-      let subscription = null;
-      if (user?.stripeSubscriptionId) {
-        subscription = await storage.getSubscription(user.stripeSubscriptionId);
-      }
-      
-      res.json({ isSubscribed, subscription });
-    } catch (err) {
-      console.error("Error fetching subscription:", err);
-      res.status(500).json({ message: "Failed to fetch subscription status" });
-    }
+  // Subscription status - returns not subscribed for anonymous users (subscriptions coming later)
+  app.get(api.subscription.status.path, async (req: any, res) => {
+    // For now, all anonymous users are not subscribed
+    res.json({ isSubscribed: false, subscription: null });
   });
 
-  // Create checkout session
-  app.post(api.subscription.checkout.path, isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
-      const user = await storage.getUser(userId);
-      const stripe = await getUncachableStripeClient();
-      
-      // Get or create Stripe customer
-      let customerId = user?.stripeCustomerId;
-      if (!customerId) {
-        const customer = await stripe.customers.create({
-          email: user?.email || undefined,
-          metadata: { userId },
-        });
-        customerId = customer.id;
-        await storage.updateUserStripeInfo(userId, { stripeCustomerId: customerId });
-      }
-      
-      // Get the EchoTask Pro price (assumes you've created a product in Stripe)
-      const prices = await stripe.prices.list({
-        active: true,
-        type: 'recurring',
-        limit: 10,
-      });
-      
-      // Find the $19/month price or use the first available recurring price
-      const price = prices.data.find(p => p.unit_amount === 1900 && p.recurring?.interval === 'month') 
-                 || prices.data[0];
-      
-      if (!price) {
-        return res.status(400).json({ message: "No subscription price configured. Please contact support." });
-      }
-      
-      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
-      
-      const session = await stripe.checkout.sessions.create({
-        customer: customerId,
-        mode: 'subscription',
-        line_items: [{
-          price: price.id,
-          quantity: 1,
-        }],
-        success_url: `${baseUrl}/app?success=true`,
-        cancel_url: `${baseUrl}/settings?canceled=true`,
-        metadata: { userId },
-      });
-      
-      res.json({ url: session.url });
-    } catch (err) {
-      console.error("Error creating checkout:", err);
-      res.status(500).json({ message: "Failed to create checkout session" });
-    }
+  // Create checkout session - disabled for anonymous users
+  app.post(api.subscription.checkout.path, async (req: any, res) => {
+    // Subscriptions require account creation - coming soon
+    res.status(400).json({ message: "Please sign up to subscribe. Account creation coming soon!" });
   });
 
-  // Customer portal
-  app.post(api.subscription.portal.path, isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = getUserId(req);
-      if (!userId) return res.status(401).json({ message: "Not authenticated" });
-      
-      const user = await storage.getUser(userId);
-      
-      if (!user?.stripeCustomerId) {
-        return res.status(400).json({ message: "No subscription found" });
-      }
-      
-      const stripe = await getUncachableStripeClient();
-      const baseUrl = `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}`;
-      
-      const session = await stripe.billingPortal.sessions.create({
-        customer: user.stripeCustomerId,
-        return_url: `${baseUrl}/settings`,
-      });
-      
-      res.json({ url: session.url });
-    } catch (err) {
-      console.error("Error creating portal session:", err);
-      res.status(500).json({ message: "Failed to create portal session" });
-    }
-  });
-
-  // Get Stripe publishable key (public)
-  app.get("/api/stripe/config", async (req, res) => {
-    try {
-      const publishableKey = await getStripePublishableKey();
-      res.json({ publishableKey });
-    } catch (err) {
-      console.error("Error fetching Stripe config:", err);
-      res.status(500).json({ message: "Failed to fetch Stripe config" });
-    }
+  // Customer portal - disabled for anonymous users
+  app.post(api.subscription.portal.path, async (req: any, res) => {
+    res.status(400).json({ message: "No subscription found" });
   });
 
   return httpServer;

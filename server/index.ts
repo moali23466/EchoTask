@@ -5,7 +5,8 @@ import { createServer } from "http";
 import { runMigrations } from 'stripe-replit-sync';
 import { getStripeSync } from "./stripeClient";
 import { WebhookHandlers } from "./webhookHandlers";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import session from "express-session";
+import connectPg from "connect-pg-simple";
 
 const app = express();
 const httpServer = createServer(app);
@@ -111,9 +112,27 @@ async function initStripe() {
 
   app.use(express.urlencoded({ extended: false }));
 
-  // Setup Replit Auth (handles session middleware internally)
-  await setupAuth(app);
-  registerAuthRoutes(app);
+  // Session middleware for anonymous users
+  app.set("trust proxy", 1);
+  const sessionTtl = 7 * 24 * 60 * 60 * 1000; // 1 week
+  const pgStore = connectPg(session);
+  const sessionStore = new pgStore({
+    conString: process.env.DATABASE_URL,
+    createTableIfMissing: true,
+    ttl: sessionTtl,
+    tableName: "sessions",
+  });
+  app.use(session({
+    secret: process.env.SESSION_SECRET!,
+    store: sessionStore,
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: sessionTtl,
+    },
+  }));
 
   app.use((req, res, next) => {
     const start = Date.now();
