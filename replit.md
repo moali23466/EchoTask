@@ -27,7 +27,7 @@ EchoTask helps busy coaches extract actionable tasks from meeting transcripts. S
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL (Neon-backed)
 - **AI**: OpenAI via Replit AI Integrations (no API key needed)
-- **Auth**: Anonymous access (no login required for core features)
+- **Auth**: Replit Auth with freemium model (10 free transcripts, then subscription)
 - **Payments**: Stripe
 - **PWA**: Works as installable mobile app
 
@@ -62,14 +62,15 @@ shared/
 
 ## API Endpoints
 
-- `POST /api/transcripts/process` - Process transcript, extract tasks, generate email
-- `GET /api/transcripts` - List user's transcripts
-- `GET /api/transcripts/:id` - Get transcript with tasks and email
-- `DELETE /api/transcripts/:id` - Delete transcript
-- `PATCH /api/tasks/:id/toggle` - Toggle task completion
-- `GET /api/subscription/status` - Get subscription status
-- `POST /api/subscription/checkout` - Create Stripe checkout session
-- `POST /api/subscription/portal` - Open Stripe customer portal
+- `POST /api/transcripts/process` - Process transcript, extract tasks, generate email (auth required)
+- `GET /api/transcripts` - List user's transcripts (auth required)
+- `GET /api/transcripts/:id` - Get transcript with tasks and email (auth required)
+- `DELETE /api/transcripts/:id` - Delete transcript (auth required)
+- `PATCH /api/tasks/:id/toggle` - Toggle task completion (auth required)
+- `GET /api/usage` - Get usage count and subscription status (auth required)
+- `GET /api/subscription/status` - Get subscription status (auth required)
+- `POST /api/subscription/checkout` - Create Stripe checkout session (auth required)
+- `POST /api/subscription/portal` - Open Stripe customer portal (auth required)
 
 ## User Preferences
 
@@ -78,6 +79,15 @@ shared/
 - PWA-ready for "Add to Home Screen"
 
 ## Recent Changes
+
+- 2025-01-07: Implemented freemium model with user accounts
+  - Added Replit Auth for user authentication
+  - 10 free transcripts per user, then requires subscription
+  - $19/month Pro plan via Stripe checkout
+  - Usage tracking with visual counter in header
+  - Upgrade prompts when approaching/reaching limit
+  - Transcripts tied to user accounts for persistent history
+  - Landing page updated with "10 free transcripts" messaging
 
 - 2024-12-29: Removed authentication - fully anonymous access
   - Core features work without login (paste transcript, get tasks & email)

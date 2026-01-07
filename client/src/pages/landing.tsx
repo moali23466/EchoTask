@@ -16,11 +16,9 @@ export default function LandingPage() {
             <span className="font-light">task</span>
           </span>
         </div>
-        <Link href="/app">
-          <Button data-testid="button-login">
-            Try it free
-          </Button>
-        </Link>
+        <Button onClick={() => window.location.href = "/api/login"} data-testid="button-login">
+          Sign in
+        </Button>
       </header>
 
       <main className="flex-1">
@@ -32,14 +30,12 @@ export default function LandingPage() {
             <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto" data-testid="text-subheadline">
               Paste your coaching call transcript. Get a clear list of what you promised — plus a ready-to-send follow-up email.
             </p>
-            <Link href="/app">
-              <Button size="lg" className="gap-2" data-testid="button-get-started">
-                Get started free
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
+            <Button size="lg" className="gap-2" onClick={() => window.location.href = "/api/login"} data-testid="button-get-started">
+              Get started free
+              <ArrowRight className="w-4 h-4" />
+            </Button>
             <p className="text-sm text-muted-foreground mt-4">
-              No sign-up required
+              10 free transcripts · No credit card required
             </p>
           </div>
         </section>
@@ -149,14 +145,12 @@ export default function LandingPage() {
               Stop losing track of promises
             </h2>
             <p className="text-muted-foreground mb-8">
-              Try EchoTask free — no account needed. Process your first transcript in seconds.
+              Try EchoTask free — 10 transcripts included. Process your first transcript in seconds.
             </p>
-            <Link href="/app">
-              <Button size="lg" className="gap-2" data-testid="button-try-now">
-                Try it now
-                <ArrowRight className="w-4 h-4" />
-              </Button>
-            </Link>
+            <Button size="lg" className="gap-2" onClick={() => window.location.href = "/api/login"} data-testid="button-try-now">
+              Get started free
+              <ArrowRight className="w-4 h-4" />
+            </Button>
           </div>
         </section>
       </main>

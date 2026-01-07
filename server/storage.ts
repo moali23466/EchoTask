@@ -36,9 +36,11 @@ export interface IStorage {
   createEmail(data: InsertFollowUpEmail): Promise<FollowUpEmail>;
   markEmailSent(id: number): Promise<FollowUpEmail | undefined>;
 
-  // Users (for Stripe)
+  // Users
   getUser(id: string): Promise<any>;
   updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string }): Promise<any>;
+  incrementUsageCount(userId: string): Promise<number>;
+  getUserUsageCount(userId: string): Promise<number>;
 
   // Stripe queries
   getProduct(productId: string): Promise<any>;
@@ -154,6 +156,20 @@ export class DatabaseStorage implements IStorage {
   async updateUserStripeInfo(userId: string, stripeInfo: { stripeCustomerId?: string; stripeSubscriptionId?: string }) {
     const [user] = await db.update(users).set(stripeInfo).where(eq(users.id, userId)).returning();
     return user;
+  }
+
+  async incrementUsageCount(userId: string): Promise<number> {
+    const [user] = await db
+      .update(users)
+      .set({ usageCount: sql`${users.usageCount} + 1` })
+      .where(eq(users.id, userId))
+      .returning();
+    return user?.usageCount || 0;
+  }
+
+  async getUserUsageCount(userId: string): Promise<number> {
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    return user?.usageCount || 0;
   }
 
   // Stripe queries

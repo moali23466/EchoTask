@@ -4,18 +4,32 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/lib/theme-provider";
 import { apiRequest } from "@/lib/queryClient";
-import { Check, LogOut, Loader2, AudioLines, ArrowLeft } from "lucide-react";
+import { Check, LogOut, Loader2, AudioLines, ArrowLeft, LogIn, Crown } from "lucide-react";
 import { useLocation } from "wouter";
 import BottomNav from "@/components/bottom-nav";
 
+interface UsageData {
+  usageCount: number;
+  limit: number;
+  remaining: number;
+  isSubscribed: boolean;
+  canProcess: boolean;
+}
+
 export default function SettingsPage() {
   const { toast } = useToast();
-  const { user, logout } = useAuth();
+  const { user, isLoading: authLoading, isAuthenticated, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const [, navigate] = useLocation();
 
   const { data: subscriptionData, isLoading: subLoading } = useQuery<{ isSubscribed: boolean; subscription: any }>({
     queryKey: ["/api/subscription/status"],
+    enabled: isAuthenticated,
+  });
+
+  const { data: usage } = useQuery<UsageData>({
+    queryKey: ["/api/usage"],
+    enabled: isAuthenticated,
   });
 
   const checkoutMutation = useMutation({
@@ -29,7 +43,7 @@ export default function SettingsPage() {
       }
     },
     onError: () => {
-      toast({ title: "Error", description: "Failed to start checkout", variant: "destructive" });
+      toast({ title: "Error", description: "Failed to start checkout. Please try again.", variant: "destructive" });
     },
   });
 
@@ -52,7 +66,6 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Header */}
       <header className="py-6 px-4 md:py-8">
         <div className="max-w-xl mx-auto flex items-center gap-4">
           <Button 
@@ -76,7 +89,6 @@ export default function SettingsPage() {
       </header>
 
       <main className="flex-1 px-4 py-6 pb-24 md:pb-12 max-w-xl mx-auto w-full space-y-10">
-        {/* EchoTask Pro Hero */}
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-semibold text-foreground" data-testid="text-settings-heading">
             EchoTask Pro
@@ -86,88 +98,119 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {/* Subscription Section */}
-        <div className="space-y-6">
-          {subLoading ? (
-            <div className="h-48 bg-muted animate-pulse rounded-xl" />
-          ) : isSubscribed ? (
-            <div className="p-6 rounded-xl border bg-card space-y-4">
-              <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                <Check className="w-5 h-5" />
-                <span className="font-medium">Active Pro subscription</span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                You have access to all Pro features.
+        {!isAuthenticated ? (
+          <div className="p-6 rounded-xl border bg-card text-center space-y-4">
+            <LogIn className="w-10 h-10 mx-auto text-muted-foreground" />
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">Sign in to continue</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Create an account to access your history, manage your subscription, and get unlimited transcripts.
               </p>
-              <Button
-                variant="outline"
-                onClick={() => portalMutation.mutate()}
-                disabled={portalMutation.isPending}
-                data-testid="button-manage-subscription"
-              >
-                {portalMutation.isPending ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : null}
-                Manage Subscription
-              </Button>
             </div>
-          ) : (
-            <div className="p-6 rounded-xl border bg-card space-y-6">
-              {/* Pricing header */}
-              <div className="text-center space-y-1">
-                <p className="text-sm font-medium text-muted-foreground">Pro Plan</p>
-                <div className="flex items-baseline justify-center gap-1">
-                  <span className="text-4xl font-bold text-foreground">$19</span>
-                  <span className="text-muted-foreground">/ month</span>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Billed monthly · Cancel anytime
+            <Button 
+              onClick={() => window.location.href = "/api/login"}
+              className="w-full"
+              data-testid="button-signin"
+            >
+              <LogIn className="w-4 h-4 mr-2" />
+              Sign in
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {usage && !isSubscribed && (
+              <div className="p-4 rounded-xl border bg-muted/50 text-center">
+                <p className="text-sm text-muted-foreground">
+                  You've used <span className="font-medium text-foreground">{usage.usageCount}</span> of {usage.limit} free transcripts.
+                  {usage.remaining > 0 ? (
+                    <span> {usage.remaining} remaining.</span>
+                  ) : (
+                    <span className="text-destructive"> Upgrade to continue.</span>
+                  )}
                 </p>
               </div>
+            )}
 
-              {/* Features list */}
-              <ul className="space-y-3">
-                <li className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span>Unlimited transcript processing</span>
-                </li>
-                <li className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span>AI-powered task extraction</span>
-                </li>
-                <li className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span>Automatic follow-up email drafts</span>
-                </li>
-                <li className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span>Save your history across devices</span>
-                </li>
-                <li className="flex items-start gap-3 text-sm">
-                  <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span>Priority updates & new features</span>
-                </li>
-              </ul>
-
-              {/* Subscribe button - requires account */}
-              <div className="space-y-3">
-                <p className="text-xs text-center text-muted-foreground">
-                  Subscriptions require an account. Coming soon!
+            {subLoading ? (
+              <div className="h-48 bg-muted animate-pulse rounded-xl" />
+            ) : isSubscribed ? (
+              <div className="p-6 rounded-xl border bg-card space-y-4">
+                <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                  <Crown className="w-5 h-5" />
+                  <span className="font-medium">Active Pro subscription</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  You have unlimited access to all Pro features.
                 </p>
+                <Button
+                  variant="outline"
+                  onClick={() => portalMutation.mutate()}
+                  disabled={portalMutation.isPending}
+                  data-testid="button-manage-subscription"
+                >
+                  {portalMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : null}
+                  Manage Subscription
+                </Button>
+              </div>
+            ) : (
+              <div className="p-6 rounded-xl border bg-card space-y-6">
+                <div className="text-center space-y-1">
+                  <p className="text-sm font-medium text-muted-foreground">Pro Plan</p>
+                  <div className="flex items-baseline justify-center gap-1">
+                    <span className="text-4xl font-bold text-foreground">$19</span>
+                    <span className="text-muted-foreground">/ month</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Billed monthly · Cancel anytime
+                  </p>
+                </div>
+
+                <ul className="space-y-3">
+                  <li className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>Unlimited transcript processing</span>
+                  </li>
+                  <li className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>AI-powered task extraction</span>
+                  </li>
+                  <li className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>Automatic follow-up email drafts</span>
+                  </li>
+                  <li className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>Save your history across devices</span>
+                  </li>
+                  <li className="flex items-start gap-3 text-sm">
+                    <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span>Priority updates & new features</span>
+                  </li>
+                </ul>
+
                 <Button
                   className="w-full py-6 text-base font-medium rounded-xl"
                   size="lg"
-                  disabled={true}
+                  onClick={() => checkoutMutation.mutate()}
+                  disabled={checkoutMutation.isPending}
                   data-testid="button-subscribe"
                 >
-                  Coming Soon
+                  {checkoutMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Starting checkout...
+                    </>
+                  ) : (
+                    "Subscribe to Pro"
+                  )}
                 </Button>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
-        {/* Theme Section */}
         <div className="space-y-3">
           <h2 className="text-sm font-medium text-foreground">Theme</h2>
           <div className="flex gap-3">
@@ -202,31 +245,24 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Account Section */}
-        <div className="space-y-3">
-          <h2 className="text-sm font-medium text-foreground">Account</h2>
-          <div className="p-4 rounded-xl border bg-card space-y-4">
-            {user ? (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  Signed in as <span className="text-foreground">{user?.email || user?.firstName || "User"}</span>
-                </p>
-                <Button
-                  variant="outline"
-                  onClick={() => logout()}
-                  data-testid="button-logout"
-                >
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Log out
-                </Button>
-              </>
-            ) : (
+        {isAuthenticated && (
+          <div className="space-y-3">
+            <h2 className="text-sm font-medium text-foreground">Account</h2>
+            <div className="p-4 rounded-xl border bg-card space-y-4">
               <p className="text-sm text-muted-foreground">
-                Using EchoTask anonymously. No account required for core features.
+                Signed in as <span className="text-foreground">{user?.email || user?.firstName || "User"}</span>
               </p>
-            )}
+              <Button
+                variant="outline"
+                onClick={() => logout()}
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4 mr-2" />
+                Log out
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </main>
 
       <BottomNav />
